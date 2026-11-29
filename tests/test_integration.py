@@ -347,3 +347,66 @@ async def test_bedroom_zone_day_only(hass: HomeAssistant, freezer) -> None:
     assert "light.hall" in _by_entity(on)
     report = "\n".join(c.setup_report()[1])
     assert "Guest bedroom: turns on 1 light(s) in the day only (never at night)" in report
+
+
+async def test_light_sensor_skips_bright_rooms(hass: HomeAssistant, freezer) -> None:
+    freezer.move_to("2026-11-23 13:00:00-08:00")
+    on = async_mock_service(hass, "light", "turn_on")
+    off = async_mock_service(hass, "light", "turn_off")
+    _house(hass)
+    _light(hass, "light.office", state="off")
+    hass.states.async_set("binary_sensor.office_motion", "off", {"device_class": "motion"})
+    lux = {"device_class": "illuminance", "unit_of_measurement": "lx"}
+    hass.states.async_set("sensor.office_lux", "400", lux)
+    entry = await _setup(hass)
+    result = await hass.config_entries.subentries.async_init((entry.entry_id, "zone"), context={"source": SOURCE_USER})
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"],
+        {"name": "Office", "motion_sensors": ["binary_sensor.office_motion"], "lights": ["light.office"],
+         "active": "always", "off_minutes": 20, "illuminance_sensor": "sensor.office_lux", "illuminance_level": 100},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    c = entry.runtime_data
+    assert "(sensor.office_lux) reads 400 lx; bright enough, motion leaves the lights off (level 100 lx)" in "\n".join(c.setup_report()[1])
+
+    async def motion(state: str) -> None:
+        hass.states.async_set("binary_sensor.office_motion", state, {"device_class": "motion"})
+        await hass.async_block_till_done()
+
+    # Sunny afternoon: motion leaves the light off (logged once)
+    await motion("on")
+    await motion("off")
+    await motion("on")
+    assert not on
+    assert sum("bright enough" in a for a in c.activity) == 1
+
+    # Clouds roll in while someone's still there: the light comes on
+    freezer.tick(timedelta(minutes=2))
+    hass.states.async_set("sensor.office_lux", "30", lux)
+    await hass.async_block_till_done()
+    assert set(_by_entity(on)) == {"light.office"}
+    _light(hass, "light.office", brightness=255)
+    # Our own light brightens the room; motion just keeps it on
+    hass.states.async_set("sensor.office_lux", "300", lux)
+    await motion("off")
+    await motion("on")
+    assert len(on) == 1
+
+    # Countdown ends with the sensor stuck on; the room going dark again
+    # must not bring the light straight back
+    freezer.tick(timedelta(minutes=21))
+    await c.async_tick()
+    assert [x.data["entity_id"] for x in off] == ["light.office"]
+    _light(hass, "light.office", state="off")
+    hass.states.async_set("sensor.office_lux", "20", lux)
+    await hass.async_block_till_done()
+    assert len(on) == 1
+
+    # Sensor unavailable: motion works as if there were no sensor
+    hass.states.async_set("sensor.office_lux", "unavailable", lux)
+    await motion("off")
+    await motion("on")
+    assert len(on) == 2
+    report = "\n".join(c.setup_report()[1])
+    assert "motion turns the lights on whatever the light level" in report

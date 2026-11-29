@@ -33,6 +33,8 @@ from .const import (
     CONF_ACTIVE,
     CONF_GOODNIGHT_OFF,
     CONF_LIGHTS,
+    CONF_LUX_LEVEL,
+    CONF_LUX_SENSOR,
     CONF_MORNING_AT_TIME,
     CONF_MORNING_PHRASES,
     CONF_MORNING_TIME,
@@ -51,6 +53,7 @@ from .const import (
     CONF_TV_ON_SCHEDULE,
     CONF_TVS,
     CONF_VOICE,
+    DEFAULT_LUX_LEVEL,
     DEFAULT_OFF_MINUTES,
     DEFAULTS,
     DOMAIN,
@@ -64,8 +67,10 @@ from .engine import (
     MotionLights,
     MotionZone,
     Mode,
+    bright_enough,
     last_scheduled_event,
     light_capability,
+    light_level,
     look_params,
     parse_dt,
     should_restyle,
@@ -113,6 +118,7 @@ class LightingController(DataUpdateCoordinator[None]):
         self._live_update = False
         self._started = False
         self._lock = asyncio.Lock()
+        self._bright_noted: set[str] = set()  # zones logged as 'bright enough'
 
     # ------------------------------------------------------------ settings
 
@@ -160,6 +166,8 @@ class LightingController(DataUpdateCoordinator[None]):
                     lights=[x for x in sub.data.get(CONF_LIGHTS) or [] if x not in self.never_touch],
                     off_minutes=float(sub.data.get(CONF_OFF_MINUTES, DEFAULT_OFF_MINUTES)),
                     modes=ZONE_ACTIVE.get(sub.data.get(CONF_ACTIVE, "night"), ZONE_ACTIVE["night"]),
+                    lux_sensor=sub.data.get(CONF_LUX_SENSOR) or None,
+                    lux_level=float(sub.data.get(CONF_LUX_LEVEL, DEFAULT_LUX_LEVEL)),
                 )
             )
         return out
@@ -230,6 +238,9 @@ class LightingController(DataUpdateCoordinator[None]):
         sensors = sorted({s for z in self.zones() for s in z.sensors})
         if sensors:
             entry.async_on_unload(async_track_state_change_event(self.hass, sensors, self._on_motion_event))
+        lux_sensors = sorted({z.lux_sensor for z in self.zones() if z.lux_sensor})
+        if lux_sensors:
+            entry.async_on_unload(async_track_state_change_event(self.hass, lux_sensors, self._on_lux_event))
         lights = sorted(set(self.styled_lights))
         if lights:
             entry.async_on_unload(async_track_state_change_event(self.hass, lights, self._on_light_event))
@@ -353,14 +364,74 @@ class LightingController(DataUpdateCoordinator[None]):
         zones = [z for z in self.zones() if sensor in z.sensors]
         to_on: list[str] = []
         for zone in zones:
-            if started and self.enabled and self.motion_enabled and self.mode in zone.modes:
-                lights = self.motion.motion(zone, now, self._on_state)
-                if lights:
-                    self._log(f"Motion in {zone.name}: on for {zone.off_minutes:g} min")
-                to_on.extend(lights)
+            if started and self._motion_works(zone):
+                to_on.extend(self._motion_seen(zone, now, "Motion in"))
             else:
                 self.motion.activity(zone, now)
         await asyncio.gather(*(self._turn_on(x) for x in dict.fromkeys(to_on)))
+        self._save()
+        self.async_update_listeners()
+
+    def _motion_works(self, zone: MotionZone) -> bool:
+        return self.enabled and self.motion_enabled and self.mode in zone.modes
+
+    def _lux(self, zone: MotionZone) -> float | None:
+        state = self.hass.states.get(zone.lux_sensor) if zone.lux_sensor else None
+        return light_level(state.state) if state else None
+
+    def _motion_seen(self, zone: MotionZone, now: datetime, why: str) -> list[str]:
+        """Motion in a zone that's active now: lights to switch on."""
+        if not self.motion.zone_lights(zone.zone_id):
+            # Nothing on from us yet, so the sensor sees the room's own light.
+            reading = self._lux(zone)
+            if bright_enough(zone, reading):
+                if zone.zone_id not in self._bright_noted:
+                    self._bright_noted.add(zone.zone_id)
+                    self._log(f"Motion in {zone.name}: bright enough ({reading:g}), lights left off")
+                return []
+        lights = self.motion.motion(zone, now, self._on_state)
+        if lights:
+            self._bright_noted.discard(zone.zone_id)
+            self._log(f"{why} {zone.name}: on for {zone.off_minutes:g} min")
+        return lights
+
+    @callback
+    def _on_lux_event(self, event: Event[EventStateChangedData]) -> None:
+        """A room got dark while someone's still there: light it now."""
+        sensor = event.data["entity_id"]
+        old, new = event.data["old_state"], event.data["new_state"]
+        if new is None or old is None:
+            return
+        for zone in self.zones():
+            if zone.lux_sensor != sensor:
+                continue
+            if not bright_enough(zone, light_level(old.state)) or bright_enough(zone, light_level(new.state)):
+                continue
+            self._bright_noted.discard(zone.zone_id)
+            if self._recent_motion(zone):
+                self.config_entry.async_create_task(
+                    self.hass, self._handle_dark(zone.zone_id), f"{DOMAIN} dark"
+                )
+
+    def _recent_motion(self, zone: MotionZone) -> bool:
+        """A sensor in the zone is on, and went on within the zone's off time.
+
+        A sensor stuck on for longer doesn't count, so it can't bring the
+        lights straight back after their countdown switched them off.
+        """
+        now = dt_util.utcnow()
+        for sensor in zone.sensors:
+            st = self.hass.states.get(sensor)
+            if st is not None and st.state == STATE_ON and now - st.last_changed < timedelta(minutes=zone.off_minutes):
+                return True
+        return False
+
+    async def _handle_dark(self, zone_id: str) -> None:
+        zone = self.zone(zone_id)
+        if zone is None or not self._motion_works(zone) or self.motion.zone_lights(zone_id):
+            return
+        lights = self._motion_seen(zone, dt_util.now(), "Got dark in")
+        await asyncio.gather(*(self._turn_on(x) for x in lights))
         self._save()
         self.async_update_listeners()
 
@@ -563,6 +634,19 @@ class LightingController(DataUpdateCoordinator[None]):
                 when = {frozenset({Mode.NIGHT}): "at night", frozenset({Mode.DAY}): "in the day only (never at night)"}.get(
                     zone.modes, "day and night")
                 ok(f"{zone.name}: turns on {len(zone.lights)} light(s) {when}, off {zone.off_minutes:g} min after the last motion")
+            if zone.lux_sensor:
+                st = self.hass.states.get(zone.lux_sensor)
+                unit = f" {st.attributes.get('unit_of_measurement')}" if st and st.attributes.get("unit_of_measurement") else ""
+                if st is None:
+                    problem(f"{zone.name}: light sensor {zone.lux_sensor} not found")
+                elif light_level(st.state) is None:
+                    warning(f"{zone.name}: {self._name(zone.lux_sensor)} is {st.state}; "
+                            "motion turns the lights on whatever the light level")
+                else:
+                    reading = light_level(st.state)
+                    bright = "bright enough, motion leaves the lights off" if bright_enough(zone, reading) else "dark enough for motion lights"
+                    ok(f"{zone.name}: {self._name(zone.lux_sensor)} reads {reading:g}{unit}; "
+                       f"{bright} (level {zone.lux_level:g}{unit})")
             if lit := self.motion.zone_lights(zone.zone_id):
                 until = self.motion.deadline.get(zone.zone_id)
                 lines.append(f"  💡 on from motion: {', '.join(lit)}"

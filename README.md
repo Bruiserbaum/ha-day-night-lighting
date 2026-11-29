@@ -45,6 +45,8 @@ Then add **motion zones** (**Add motion zone** on the integration page). Each zo
 
 **Bedrooms:** set a bedroom zone to **Day only**. Walking in during the day lights it up (and it switches off after the countdown), but at night motion never turns it on, so someone sleeping isn't woken by lights clicking on. If someone switches a bedroom light on at night by hand, it still comes on dim and warm.
 
+**Light sensors:** each zone can also have a **light sensor** (any lux / illuminance sensor in that area) and a **Bright enough at** level (default 100 lx). If the room is already at least that bright when motion is seen, the lights stay off. This works day and night, so a sunny room or a light evening isn't lit for nothing. If the room gets dark while someone's still there (motion in the last countdown period), the lights come on then. If the sensor is unavailable, motion works as if there were no sensor. To pick a level, look at what the sensor reads on a bright day and on a dull one, and choose something in between.
+
 **Never touch** is stricter: those lights are never turned on, off, dimmed or brightened, by anything, at any time.
 
 ## What happens
@@ -110,7 +112,7 @@ Press **Run setup check** (on the main device, under Diagnostic). It posts a not
 - the mode, and who or what set it
 - every followed light: found? on/off? what it can do (tunable white, colour, dimmable, on/off)
 - the never-touch list
-- each zone's motion sensors (with their current state), its lights, and anything lit by motion right now
+- each zone's motion sensors (with their current state), its lights, its light sensor's reading and whether the room counts as bright, and anything lit by motion right now
 - whether voice is listening, and for which phrases
 - the schedule
 - each TV's state and the TV timer
@@ -122,6 +124,7 @@ The **Setup check** sensor shows the same report all the time (All good / Check 
 | Situation | What happens |
 |---|---|
 | A light or sensor is missing or unavailable | It's skipped; everything else still works. Shown in the setup check |
+| A zone's light sensor is unavailable | Motion lights work as if there were no sensor |
 | A light doesn't respond | Each command times out after 20 s and is logged; the others still run |
 | Home Assistant restarts | Mode, motion lights and the TV timer are saved. Overdue lights and TVs are switched off when it's back, and a scheduled switch missed while it was down is caught up |
 | Assist isn't available | Voice is skipped; buttons and schedule work |

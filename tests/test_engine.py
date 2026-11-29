@@ -96,3 +96,17 @@ def test_no_lights_no_countdown():
     m = MotionLights()
     assert m.motion(_zone(), t0, {"light.a": True, "light.b": True, "light.c": True}.get) == []
     assert not m.deadline
+
+
+def test_light_level_and_bright_enough() -> None:
+    from custom_components.day_night_lighting.engine import bright_enough, light_level
+
+    assert light_level("123.5") == 123.5
+    assert light_level("unavailable") is None
+    assert light_level(None) is None
+    assert light_level("nan") is None
+    zone = MotionZone("z", "Z", ["s"], ["l"], 45, lux_sensor="sensor.lux", lux_level=100)
+    assert bright_enough(zone, 100)
+    assert not bright_enough(zone, 99)
+    assert not bright_enough(zone, None)
+    assert not bright_enough(MotionZone("z", "Z", ["s"], ["l"], 45, lux_level=100), 500)

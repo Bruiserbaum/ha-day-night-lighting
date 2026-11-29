@@ -139,6 +139,28 @@ class MotionZone:
     lights: list[str]
     off_minutes: float
     modes: frozenset[Mode] = frozenset({Mode.NIGHT})  # when motion turns lights on
+    lux_sensor: str | None = None  # light-level sensor; bright rooms aren't lit
+    lux_level: float | None = None
+
+
+def light_level(state: str | None) -> float | None:
+    """A light sensor's reading, or None if it has none."""
+    try:
+        value = float(state)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return None
+    return value if value == value else None  # NaN
+
+
+def bright_enough(zone: MotionZone, reading: float | None) -> bool:
+    """True if the zone's room is already bright, so motion needn't light it.
+
+    No sensor, no reading (unavailable) or no level: not bright, so the
+    lights work as if there were no sensor at all.
+    """
+    if not zone.lux_sensor or reading is None or zone.lux_level is None:
+        return False
+    return reading >= zone.lux_level
 
 
 @dataclass

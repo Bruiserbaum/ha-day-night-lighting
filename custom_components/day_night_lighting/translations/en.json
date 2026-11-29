@@ -180,14 +180,18 @@
             "motion_sensors": "Motion sensors",
             "lights": "Lights to turn on",
             "off_minutes": "Turn off after",
-            "active": "When motion turns the lights on"
+            "active": "When motion turns the lights on",
+            "illuminance_sensor": "Light sensor (optional)",
+            "illuminance_level": "Bright enough at"
           },
           "data_description": {
             "name": "For example First floor or Upstairs.",
             "motion_sensors": "Motion, occupancy or presence sensors.",
             "lights": "Lights on the never-touch list are skipped.",
             "off_minutes": "Minutes after the last motion. New motion restarts the countdown.",
-            "active": "Use Day only for a bedroom: motion lights it during the day, but never at night while someone's sleeping."
+            "active": "Use Day only for a bedroom: motion lights it during the day, but never at night while someone's sleeping.",
+            "illuminance_sensor": "A light-level (lux) sensor in this area. If the room is already this bright, motion leaves the lights off. If it gets dark while someone's still there, the lights come on.",
+            "illuminance_level": "Light level at or above which the lights stay off. Check what the sensor reads on a bright day and on a dull one, and pick something in between. Around 100 lx suits most rooms."
           }
         },
         "reconfigure": {
@@ -197,11 +201,15 @@
             "motion_sensors": "Motion sensors",
             "lights": "Lights to turn on",
             "off_minutes": "Turn off after",
-            "active": "When motion turns the lights on"
+            "active": "When motion turns the lights on",
+            "illuminance_sensor": "Light sensor (optional)",
+            "illuminance_level": "Bright enough at"
           },
           "data_description": {
             "off_minutes": "Minutes after the last motion. New motion restarts the countdown.",
-            "active": "Use Day only for a bedroom: motion lights it during the day, but never at night while someone's sleeping."
+            "active": "Use Day only for a bedroom: motion lights it during the day, but never at night while someone's sleeping.",
+            "illuminance_sensor": "A light-level (lux) sensor in this area. If the room is already this bright, motion leaves the lights off. If it gets dark while someone's still there, the lights come on.",
+            "illuminance_level": "Light level at or above which the lights stay off. Check what the sensor reads on a bright day and on a dull one, and pick something in between. Around 100 lx suits most rooms."
           }
         }
       },

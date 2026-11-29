@@ -7,6 +7,7 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass
+from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
@@ -26,6 +27,8 @@ from .const import (
     CONF_DAY_KELVIN,
     CONF_GOODNIGHT_OFF,
     CONF_LIGHTS,
+    CONF_LUX_LEVEL,
+    CONF_LUX_SENSOR,
     CONF_MORNING_AT_TIME,
     CONF_MORNING_PHRASES,
     CONF_MORNING_TIME,
@@ -44,6 +47,7 @@ from .const import (
     CONF_TV_ON_SCHEDULE,
     CONF_TVS,
     CONF_VOICE,
+    DEFAULT_LUX_LEVEL,
     DEFAULT_OFF_MINUTES,
     DEFAULTS,
     DOMAIN,
@@ -254,6 +258,10 @@ class ZoneSubentryFlow(ConfigSubentryFlow):
                                              mode=sel.SelectSelectorMode.LIST)
                 ),
                 vol.Required(CONF_OFF_MINUTES, default=DEFAULT_OFF_MINUTES): _num(1, 240, 1, "min"),
+                vol.Optional(CONF_LUX_SENSOR): sel.EntitySelector(
+                    sel.EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.ILLUMINANCE)
+                ),
+                vol.Required(CONF_LUX_LEVEL, default=DEFAULT_LUX_LEVEL): _num(0, 100000, 1, "lx"),
             }
         )
 

@@ -42,6 +42,9 @@ CONF_LIGHTS = "lights"
 CONF_OFF_MINUTES = "off_minutes"
 CONF_ACTIVE = "active"
 ZONE_ACTIVE_OPTIONS = ["night", "day", "always"]
+CONF_LUX_SENSOR = "illuminance_sensor"
+CONF_LUX_LEVEL = "illuminance_level"
+DEFAULT_LUX_LEVEL = 100  # lx: above this the room counts as bright enough
 
 DEFAULTS: dict[str, Any] = {
     CONF_STYLED: [],
