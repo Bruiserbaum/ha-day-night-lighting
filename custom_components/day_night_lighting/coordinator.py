@@ -30,6 +30,7 @@ from .const import (
     COMMAND_TIMEOUT,
     CONF_DAY_BRIGHTNESS,
     CONF_DAY_KELVIN,
+    CONF_ACTIVE,
     CONF_GOODNIGHT_OFF,
     CONF_LIGHTS,
     CONF_MORNING_AT_TIME,
@@ -58,6 +59,7 @@ from .const import (
     TICK_SECONDS,
 )
 from .engine import (
+    ZONE_ACTIVE,
     Look,
     MotionLights,
     MotionZone,
@@ -157,6 +159,7 @@ class LightingController(DataUpdateCoordinator[None]):
                     sensors=list(sub.data.get(CONF_SENSORS) or []),
                     lights=[x for x in sub.data.get(CONF_LIGHTS) or [] if x not in self.never_touch],
                     off_minutes=float(sub.data.get(CONF_OFF_MINUTES, DEFAULT_OFF_MINUTES)),
+                    modes=ZONE_ACTIVE.get(sub.data.get(CONF_ACTIVE, "night"), ZONE_ACTIVE["night"]),
                 )
             )
         return out
@@ -295,7 +298,9 @@ class LightingController(DataUpdateCoordinator[None]):
             self.mode, self.mode_source, self.mode_changed = mode, source, now
             self._log(f"{'Night' if mode is Mode.NIGHT else 'Day'} mode ({source})")
             if mode is Mode.DAY:
-                self.motion.release()  # motion lights now stay on like any other light
+                # Night-only motion lights now stay on like any other light;
+                # zones that also work by day keep their countdown.
+                self.motion.release_zones({z.zone_id for z in self.zones() if Mode.DAY not in z.modes})
                 if self.tv_deadline:
                     self._log("TV sleep timer cancelled")
                 self.tv_deadline = None
@@ -348,7 +353,7 @@ class LightingController(DataUpdateCoordinator[None]):
         zones = [z for z in self.zones() if sensor in z.sensors]
         to_on: list[str] = []
         for zone in zones:
-            if started and self.enabled and self.motion_enabled and self.mode is Mode.NIGHT:
+            if started and self.enabled and self.motion_enabled and self.mode in zone.modes:
                 lights = self.motion.motion(zone, now, self._on_state)
                 if lights:
                     self._log(f"Motion in {zone.name}: on for {zone.off_minutes:g} min")
@@ -531,7 +536,7 @@ class LightingController(DataUpdateCoordinator[None]):
         if never := sorted(self.never_touch):
             lines.append("**Never touched:** " + ", ".join(self._name(x) for x in never))
 
-        lines.append("**Motion zones (night only)**")
+        lines.append("**Motion zones**")
         zones = self.zones()
         if not zones:
             warning("No motion zones yet (Add motion zone)")
@@ -555,7 +560,9 @@ class LightingController(DataUpdateCoordinator[None]):
             if not zone.lights:
                 warning(f"{zone.name}: no lights to turn on")
             else:
-                ok(f"{zone.name}: turns on {len(zone.lights)} light(s), off {zone.off_minutes:g} min after the last motion")
+                when = {frozenset({Mode.NIGHT}): "at night", frozenset({Mode.DAY}): "in the day only (never at night)"}.get(
+                    zone.modes, "day and night")
+                ok(f"{zone.name}: turns on {len(zone.lights)} light(s) {when}, off {zone.off_minutes:g} min after the last motion")
             if lit := self.motion.zone_lights(zone.zone_id):
                 until = self.motion.deadline.get(zone.zone_id)
                 lines.append(f"  💡 on from motion: {', '.join(lit)}"

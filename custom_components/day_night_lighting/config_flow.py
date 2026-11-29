@@ -20,6 +20,8 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector as sel
 
 from .const import (
+    CONF_ACTIVE,
+    ZONE_ACTIVE_OPTIONS,
     CONF_DAY_BRIGHTNESS,
     CONF_DAY_KELVIN,
     CONF_GOODNIGHT_OFF,
@@ -247,6 +249,10 @@ class ZoneSubentryFlow(ConfigSubentryFlow):
                     )
                 ),
                 vol.Required(CONF_LIGHTS): _LIGHTS,
+                vol.Required(CONF_ACTIVE, default="night"): sel.SelectSelector(
+                    sel.SelectSelectorConfig(options=ZONE_ACTIVE_OPTIONS, translation_key="zone_active",
+                                             mode=sel.SelectSelectorMode.LIST)
+                ),
                 vol.Required(CONF_OFF_MINUTES, default=DEFAULT_OFF_MINUTES): _num(1, 240, 1, "min"),
             }
         )

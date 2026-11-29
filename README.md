@@ -4,7 +4,7 @@
 
 A Home Assistant integration that runs the house's lights in two modes:
 
-- **🌙 Night.** Lights go dim and warm, like candlelight, at a brightness you choose. Motion sensors light the way, and those lights switch themselves off again so nothing stays on all night. The main bedroom is never touched.
+- **🌙 Night.** Lights go dim and warm, like candlelight, at a brightness you choose. Motion sensors light the way, and those lights switch themselves off again so nothing stays on all night. Bedrooms are never lit by motion at night, so nobody sleeping gets woken.
 - **☀️ Day.** Lights go bright and white (on bulbs that can change white). Lights you switch on stay on until night.
 
 Night starts when you say **"good night"** to Assist, press the button, or at a set time. Day starts when you say **"good morning"**. An hour after good night, any TV still on is switched off, like a sleep timer.
@@ -35,14 +35,17 @@ Setup asks four short pages. Everything can be changed later under **Configure**
 | **Schedule and good night** | Optional night and morning times; lights to turn **off** at good night (porch, downstairs…) |
 | **Voice and TV sleep timer** | Voice on/off and the phrases; which TVs; timer length (60 min); whether a scheduled night also starts the timer |
 
-Then add **motion zones** (**Add motion zone** on the integration page). Each zone has motion sensors, the lights they turn on, and how long until they switch off (default 45 min). For example:
+Then add **motion zones** (**Add motion zone** on the integration page). Each zone has motion sensors, the lights they turn on, **when** motion turns them on, and how long until they switch off (default 45 min). For example:
 
-| Zone | Motion sensors | Lights |
-|---|---|---|
-| First floor | Hallway, kitchen, stairs | Hall, kitchen under-cabinet, stair lights |
-| Upstairs | Upstairs landing, guest bath | Landing, bath |
+| Zone | Motion sensors | Lights | When |
+|---|---|---|---|
+| First floor | Hallway, kitchen, stairs | Hall, kitchen under-cabinet, stair lights | Night only |
+| Upstairs | Upstairs landing, guest bath | Landing, bath | Night only |
+| Main bedroom | Bedroom motion | Bedroom ceiling, lamps | **Day only (bedroom)** |
 
-Put the main bedroom lights on the **Never touch** list and they're skipped everywhere, even if a zone lists them.
+**Bedrooms:** set a bedroom zone to **Day only**. Walking in during the day lights it up (and it switches off after the countdown), but at night motion never turns it on, so someone sleeping isn't woken by lights clicking on. If someone switches a bedroom light on at night by hand, it still comes on dim and warm.
+
+**Never touch** is stricter: those lights are never turned on, off, dimmed or brightened, by anything, at any time.
 
 ## What happens
 
@@ -53,16 +56,16 @@ Put the main bedroom lights on the **Never touch** list and they're skipped ever
 4. The TV sleep timer starts (voice or button; the schedule only if you turned that on).
 
 **During the night:**
-- **Motion** in a zone turns on that zone's lights that are **off**, at the night look. They switch off 45 minutes after the **last** motion; new motion restarts the countdown. A sensor stuck on can't keep them on, because the countdown runs from the last change.
+- **Motion** in a zone set to *Night only* or *Day and night* turns on that zone's lights that are **off**, at the night look. They switch off 45 minutes after the **last** motion; new motion restarts the countdown. A sensor stuck on can't keep them on, because the countdown runs from the last change.
 - Lights **someone else** switches on (a wall switch, the app) are pulled down to the night look. Lights you switch on by hand are never switched off by the motion timer, and if you switch a motion light off yourself it's forgotten.
 - When the **TV timer** runs out, each TV that's still on is switched off. TVs already off are left alone.
 
 **Good morning** (voice, button, or the morning time):
 1. Mode switches to Day and the TV timer is cancelled.
 2. Every followed light that's on goes to the day look (bright, white).
-3. Motion lights still on just stay on; nothing turns them off.
+3. Lights turned on by night-only motion zones just stay on; nothing turns them off.
 
-**During the day** motion does nothing. A light that comes back on still dim and warm from last night is brightened. A light switched on at any other brightness, for example by a scene, is left alone.
+**During the day** motion only works in zones set to *Day only* or *Day and night* (bedrooms, say). Those lights come on at the day look and switch off after their countdown. A light that comes back on still dim and warm from last night is brightened. A light switched on at any other brightness, for example by a scene, is left alone.
 
 ### Bulbs that can't do everything
 
@@ -92,7 +95,7 @@ On the main device:
 | `button.<name>_cancel_tv_sleep_timer` | Stops the TV timer |
 | `sensor.<name>_tvs_turn_off_at` | When the TV timer runs out |
 | `switch.<name>_automatic_control` | Off pauses the schedule, motion lights and restyling. Voice and buttons still work |
-| `switch.<name>_night_motion_lights` | Off stops motion lights only |
+| `switch.<name>_motion_lights` | Off stops motion lights only |
 | `number.<name>_night_brightness`, `_night_warmth`, `_day_brightness`, `_day_white`, `_tv_sleep_timer_length` | Change these live |
 | `sensor.<name>_setup_check` + **Run setup check** button | See below |
 

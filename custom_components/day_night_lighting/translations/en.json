@@ -174,18 +174,20 @@
       "step": {
         "user": {
           "title": "Motion zone",
-          "description": "At night, motion on any of these sensors turns these lights on (dim and warm). They go back off a set time after the last motion. Lights that were already on are left alone.",
+          "description": "Motion on any of these sensors turns these lights on, at the look for the time of day. They go back off a set time after the last motion. Lights that were already on are left alone.",
           "data": {
             "name": "Name",
             "motion_sensors": "Motion sensors",
             "lights": "Lights to turn on",
-            "off_minutes": "Turn off after"
+            "off_minutes": "Turn off after",
+            "active": "When motion turns the lights on"
           },
           "data_description": {
             "name": "For example First floor or Upstairs.",
             "motion_sensors": "Motion, occupancy or presence sensors.",
             "lights": "Lights on the never-touch list are skipped.",
-            "off_minutes": "Minutes after the last motion. New motion restarts the countdown."
+            "off_minutes": "Minutes after the last motion. New motion restarts the countdown.",
+            "active": "Use Day only for a bedroom: motion lights it during the day, but never at night while someone's sleeping."
           }
         },
         "reconfigure": {
@@ -194,10 +196,12 @@
             "name": "Name",
             "motion_sensors": "Motion sensors",
             "lights": "Lights to turn on",
-            "off_minutes": "Turn off after"
+            "off_minutes": "Turn off after",
+            "active": "When motion turns the lights on"
           },
           "data_description": {
-            "off_minutes": "Minutes after the last motion. New motion restarts the countdown."
+            "off_minutes": "Minutes after the last motion. New motion restarts the countdown.",
+            "active": "Use Day only for a bedroom: motion lights it during the day, but never at night while someone's sleeping."
           }
         }
       },
@@ -239,7 +243,7 @@
         "name": "Automatic control"
       },
       "motion_lights": {
-        "name": "Night motion lights"
+        "name": "Motion lights"
       }
     },
     "number": {
@@ -278,6 +282,15 @@
     "binary_sensor": {
       "motion_lights_on": {
         "name": "Lights on from motion"
+      }
+    }
+  },
+  "selector": {
+    "zone_active": {
+      "options": {
+        "night": "Night only",
+        "day": "Day only (bedroom)",
+        "always": "Day and night"
       }
     }
   }

@@ -302,3 +302,48 @@ async def test_options_and_missing_entities(hass: HomeAssistant, freezer) -> Non
     assert entry.options["goodnight_off"] == []
     assert entry.options["night_kelvin"] == 2200
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_bedroom_zone_day_only(hass: HomeAssistant, freezer) -> None:
+    freezer.move_to("2026-11-23 14:00:00-08:00")
+    on = async_mock_service(hass, "light", "turn_on")
+    off = async_mock_service(hass, "light", "turn_off")
+    _house(hass)
+    _light(hass, "light.guest_room", state="off")
+    hass.states.async_set("binary_sensor.guest_motion", "off", {"device_class": "motion"})
+    entry = await _setup(hass)
+    result = await hass.config_entries.subentries.async_init((entry.entry_id, "zone"), context={"source": SOURCE_USER})
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"],
+        {"name": "Guest bedroom", "motion_sensors": ["binary_sensor.guest_motion"],
+         "lights": ["light.guest_room"], "active": "day", "off_minutes": 20},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    c = entry.runtime_data
+
+    # Day: motion lights the bedroom (day look) and the hallway zone stays dark
+    hass.states.async_set("binary_sensor.guest_motion", "on", {"device_class": "motion"})
+    hass.states.async_set("binary_sensor.hall_motion", "on", {"device_class": "motion"})
+    await hass.async_block_till_done()
+    assert set(_by_entity(on)) == {"light.guest_room"}
+    assert _by_entity(on)["light.guest_room"]["brightness_pct"] == 100
+    _light(hass, "light.guest_room", brightness=255)
+    hass.states.async_set("binary_sensor.guest_motion", "off", {"device_class": "motion"})
+    hass.states.async_set("binary_sensor.hall_motion", "off", {"device_class": "motion"})
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(minutes=21))
+    await c.async_tick()
+    assert [x.data["entity_id"] for x in off] == ["light.guest_room"]
+    _light(hass, "light.guest_room", state="off")
+
+    # Night: someone asleep in there -> motion never turns it on; the hallway works
+    await c.async_good_night("test")
+    on.clear()
+    hass.states.async_set("binary_sensor.guest_motion", "on", {"device_class": "motion"})
+    hass.states.async_set("binary_sensor.hall_motion", "on", {"device_class": "motion"})
+    await hass.async_block_till_done()
+    assert "light.guest_room" not in _by_entity(on)
+    assert "light.hall" in _by_entity(on)
+    report = "\n".join(c.setup_report()[1])
+    assert "Guest bedroom: turns on 1 light(s) in the day only (never at night)" in report

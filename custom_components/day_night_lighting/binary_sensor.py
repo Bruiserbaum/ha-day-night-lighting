@@ -41,4 +41,5 @@ class MotionLightsOn(ZoneEntity, BinarySensorEntity):
             "motion_sensors": self._sensors,
             "lights": zone.lights if zone else [],
             "off_after_minutes": zone.off_minutes if zone else None,
+            "active_when": self.coordinator.config_entry.subentries[self.zone_id].data.get("active", "night"),
         }

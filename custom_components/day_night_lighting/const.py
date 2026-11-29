@@ -40,6 +40,8 @@ CONF_TV_ON_SCHEDULE = "tv_on_schedule"
 CONF_SENSORS = "motion_sensors"
 CONF_LIGHTS = "lights"
 CONF_OFF_MINUTES = "off_minutes"
+CONF_ACTIVE = "active"
+ZONE_ACTIVE_OPTIONS = ["night", "day", "always"]
 
 DEFAULTS: dict[str, Any] = {
     CONF_STYLED: [],

@@ -21,6 +21,6 @@ cards:
       - button.house_lights_cancel_tv_sleep_timer
       - number.house_lights_night_brightness
       - number.house_lights_night_warmth
-      - switch.house_lights_night_motion_lights
+      - switch.house_lights_motion_lights
       - switch.house_lights_automatic_control
       - sensor.house_lights_setup_check

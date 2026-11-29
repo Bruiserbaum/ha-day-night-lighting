@@ -18,6 +18,14 @@ class Mode(StrEnum):
     NIGHT = "night"
 
 
+# Zone setting "active": when motion turns the zone's lights on.
+ZONE_ACTIVE = {
+    "night": frozenset({Mode.NIGHT}),
+    "day": frozenset({Mode.DAY}),  # e.g. a bedroom: never switched on while people sleep
+    "always": frozenset({Mode.DAY, Mode.NIGHT}),
+}
+
+
 @dataclass(frozen=True)
 class Look:
     """How lights should look in a mode."""
@@ -130,6 +138,7 @@ class MotionZone:
     sensors: list[str]
     lights: list[str]
     off_minutes: float
+    modes: frozenset[Mode] = frozenset({Mode.NIGHT})  # when motion turns lights on
 
 
 @dataclass
@@ -201,6 +210,14 @@ class MotionLights:
         for z in list(self.deadline):
             if z not in valid:
                 del self.deadline[z]
+
+    def release_zones(self, zone_ids: set[str]) -> None:
+        """Hand back these zones' lights (they stay on, no countdown)."""
+        for light, z in list(self.owned.items()):
+            if z in zone_ids:
+                del self.owned[light]
+        for z in zone_ids:
+            self.deadline.pop(z, None)
 
     def release(self) -> None:
         """Hand everything back (lights stay as they are)."""
