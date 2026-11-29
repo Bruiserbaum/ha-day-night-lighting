@@ -1,0 +1,133 @@
+# Day & Night Lighting
+
+![icon](custom_components/day_night_lighting/brand/icon.png)
+
+A Home Assistant integration that runs the house's lights in two modes:
+
+- **🌙 Night.** Lights go dim and warm, like candlelight, at a brightness you choose. Motion sensors light the way, and those lights switch themselves off again so nothing stays on all night. The main bedroom is never touched.
+- **☀️ Day.** Lights go bright and white (on bulbs that can change white). Lights you switch on stay on until night.
+
+Night starts when you say **"good night"** to Assist, press the button, or at a set time. Day starts when you say **"good morning"**. An hour after good night, any TV still on is switched off, like a sleep timer.
+
+## Install
+
+Home Assistant 2026.11 and newer:
+
+1. **Settings → Marketplace → ⋮ → Add from link**
+2. Paste `https://github.com/Bruiserbaum/ha-day-night-lighting`, type **Integration**
+3. Download **Day & Night Lighting**, then restart Home Assistant
+4. **Settings → Devices & services → Add integration → Day & Night Lighting**
+
+Before 2026.11 use HACS the same way (*Custom repositories*). Manual: copy `custom_components/day_night_lighting` into your `config/custom_components/`.
+
+### Updating
+
+New versions are published as GitHub releases. They appear under **Settings → Updates** and in the Marketplace. Click **Update**, then restart. Your settings and zones are kept.
+
+## Set up
+
+Setup asks four short pages. Everything can be changed later under **Configure**.
+
+| Page | What you choose |
+|---|---|
+| **Lights** | Lights that follow day and night; lights to **never touch** (main bedroom); whether to fix lights as they're switched on; fade time |
+| **Night and day looks** | Night brightness (default 20 %) and warmth (2200 K); day brightness (100 %) and white (4000 K) |
+| **Schedule and good night** | Optional night and morning times; lights to turn **off** at good night (porch, downstairs…) |
+| **Voice and TV sleep timer** | Voice on/off and the phrases; which TVs; timer length (60 min); whether a scheduled night also starts the timer |
+
+Then add **motion zones** (**Add motion zone** on the integration page). Each zone has motion sensors, the lights they turn on, and how long until they switch off (default 45 min). For example:
+
+| Zone | Motion sensors | Lights |
+|---|---|---|
+| First floor | Hallway, kitchen, stairs | Hall, kitchen under-cabinet, stair lights |
+| Upstairs | Upstairs landing, guest bath | Landing, bath |
+
+Put the main bedroom lights on the **Never touch** list and they're skipped everywhere, even if a zone lists them.
+
+## What happens
+
+**Good night** (voice, button, or the night time):
+1. Mode switches to Night.
+2. Every followed light that's **on** fades to the night look. Lights that are off stay off.
+3. Lights on your *turn off at good night* list are switched off.
+4. The TV sleep timer starts (voice or button; the schedule only if you turned that on).
+
+**During the night:**
+- **Motion** in a zone turns on that zone's lights that are **off**, at the night look. They switch off 45 minutes after the **last** motion; new motion restarts the countdown. A sensor stuck on can't keep them on, because the countdown runs from the last change.
+- Lights **someone else** switches on (a wall switch, the app) are pulled down to the night look. Lights you switch on by hand are never switched off by the motion timer, and if you switch a motion light off yourself it's forgotten.
+- When the **TV timer** runs out, each TV that's still on is switched off. TVs already off are left alone.
+
+**Good morning** (voice, button, or the morning time):
+1. Mode switches to Day and the TV timer is cancelled.
+2. Every followed light that's on goes to the day look (bright, white).
+3. Motion lights still on just stay on; nothing turns them off.
+
+**During the day** motion does nothing. A light that comes back on still dim and warm from last night is brightened. A light switched on at any other brightness, for example by a scene, is left alone.
+
+### Bulbs that can't do everything
+
+| Bulb | Night | Day |
+|---|---|---|
+| Tunable white | warm white, dimmed | chosen white, bright |
+| Colour only (RGB) | matching amber, dimmed | matching white, bright |
+| Dimmable | dimmed | bright |
+| On/off | on/off only | on/off only |
+
+## Voice
+
+Say **"good night"**, **"goodnight"** or **"night night"**, or **"good morning"**, to any Assist device: a voice satellite, the companion app, or the Assist chat. Change the phrases under **Configure → Voice and TV sleep timer**. Assist answers "Done".
+
+This uses Home Assistant's own Assist (the **Conversation** integration, which is on by default). If Assist isn't set up, the buttons and schedule still work, and the setup check says voice is unavailable.
+
+Using a different voice assistant (Alexa, Google)? Expose the **Good night** and **Good morning** buttons (or a script that presses them) to it.
+
+## Entities
+
+On the main device:
+
+| Entity | |
+|---|---|
+| `select.<name>_mode` | Day / Night. Changing it restyles lights but doesn't start the TV timer. Attributes: who changed it, when, and recent activity |
+| `button.<name>_good_night` / `_good_morning` | The same as saying it |
+| `button.<name>_cancel_tv_sleep_timer` | Stops the TV timer |
+| `sensor.<name>_tvs_turn_off_at` | When the TV timer runs out |
+| `switch.<name>_automatic_control` | Off pauses the schedule, motion lights and restyling. Voice and buttons still work |
+| `switch.<name>_night_motion_lights` | Off stops motion lights only |
+| `number.<name>_night_brightness`, `_night_warmth`, `_day_brightness`, `_day_white`, `_tv_sleep_timer_length` | Change these live |
+| `sensor.<name>_setup_check` + **Run setup check** button | See below |
+
+On each motion zone's device: **Lights on from motion** (which lights, attributes list them) and **Lights off at** (when they switch off).
+
+`examples/dashboard.yaml` has a ready-made dashboard card.
+
+## Checking it works
+
+Press **Run setup check** (on the main device, under Diagnostic). It posts a notification listing:
+
+- the mode, and who or what set it
+- every followed light: found? on/off? what it can do (tunable white, colour, dimmable, on/off)
+- the never-touch list
+- each zone's motion sensors (with their current state), its lights, and anything lit by motion right now
+- whether voice is listening, and for which phrases
+- the schedule
+- each TV's state and the TV timer
+
+The **Setup check** sensor shows the same report all the time (All good / Check report / Problem).
+
+## When things go wrong
+
+| Situation | What happens |
+|---|---|
+| A light or sensor is missing or unavailable | It's skipped; everything else still works. Shown in the setup check |
+| A light doesn't respond | Each command times out after 20 s and is logged; the others still run |
+| Home Assistant restarts | Mode, motion lights and the TV timer are saved. Overdue lights and TVs are switched off when it's back, and a scheduled switch missed while it was down is caught up |
+| Assist isn't available | Voice is skipped; buttons and schedule work |
+
+## Development
+
+```bash
+pip install -r requirements_test.txt
+python -m pytest -q
+```
+
+All decisions are in `engine.py` (no Home Assistant imports). `coordinator.py` carries them out. `python tools/make_icon.py custom_components/day_night_lighting/brand` redraws the icon.

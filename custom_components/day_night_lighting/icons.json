@@ -1,0 +1,81 @@
+{
+  "entity": {
+    "select": {
+      "mode": {
+        "default": "mdi:theme-light-dark",
+        "state": {
+          "day": "mdi:white-balance-sunny",
+          "night": "mdi:weather-night"
+        }
+      }
+    },
+    "button": {
+      "good_night": {
+        "default": "mdi:weather-night"
+      },
+      "good_morning": {
+        "default": "mdi:weather-sunset-up"
+      },
+      "cancel_tv_timer": {
+        "default": "mdi:timer-off-outline"
+      },
+      "run_setup_check": {
+        "default": "mdi:clipboard-check-outline"
+      }
+    },
+    "switch": {
+      "automatic_control": {
+        "default": "mdi:lightbulb-auto",
+        "state": {
+          "off": "mdi:lightbulb-auto-outline"
+        }
+      },
+      "motion_lights": {
+        "default": "mdi:motion-sensor",
+        "state": {
+          "off": "mdi:motion-sensor-off"
+        }
+      }
+    },
+    "number": {
+      "night_brightness": {
+        "default": "mdi:brightness-4"
+      },
+      "night_warmth": {
+        "default": "mdi:candle"
+      },
+      "day_brightness": {
+        "default": "mdi:brightness-7"
+      },
+      "day_white": {
+        "default": "mdi:white-balance-sunny"
+      },
+      "tv_timer_minutes": {
+        "default": "mdi:timer-cog-outline"
+      }
+    },
+    "sensor": {
+      "tv_sleep_timer": {
+        "default": "mdi:television-off"
+      },
+      "setup_check": {
+        "default": "mdi:clipboard-check-outline",
+        "state": {
+          "warning": "mdi:clipboard-alert-outline",
+          "problem": "mdi:clipboard-remove-outline"
+        }
+      },
+      "lights_off_at": {
+        "default": "mdi:timer-sand"
+      }
+    },
+    "binary_sensor": {
+      "motion_lights_on": {
+        "default": "mdi:lightbulb-night-outline",
+        "state": {
+          "on": "mdi:lightbulb-night"
+        }
+      }
+    }
+  }
+}

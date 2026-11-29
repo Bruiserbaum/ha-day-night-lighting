@@ -1,0 +1,5 @@
+pytest-homeassistant-custom-component
+# for the voice (Assist) test
+hassil
+home-assistant-intents
+gazetteer-matcher

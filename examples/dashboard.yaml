@@ -1,0 +1,26 @@
+# Replace "house_lights" with your entry's name (Settings → Devices → Day & Night Lighting).
+type: vertical-stack
+cards:
+  - type: tile
+    entity: select.house_lights_mode
+    features:
+      - type: select-options
+  - type: horizontal-stack
+    cards:
+      - type: button
+        entity: button.house_lights_good_night
+        icon: mdi:weather-night
+        tap_action: {action: perform-action, perform_action: button.press, target: {entity_id: button.house_lights_good_night}}
+      - type: button
+        entity: button.house_lights_good_morning
+        icon: mdi:weather-sunset-up
+        tap_action: {action: perform-action, perform_action: button.press, target: {entity_id: button.house_lights_good_morning}}
+  - type: entities
+    entities:
+      - sensor.house_lights_tvs_turn_off_at
+      - button.house_lights_cancel_tv_sleep_timer
+      - number.house_lights_night_brightness
+      - number.house_lights_night_warmth
+      - switch.house_lights_night_motion_lights
+      - switch.house_lights_automatic_control
+      - sensor.house_lights_setup_check

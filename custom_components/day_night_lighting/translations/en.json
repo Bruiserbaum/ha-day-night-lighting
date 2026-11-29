@@ -1,0 +1,284 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Day & Night Lighting",
+        "description": "Dim, warm lights at night and bright, white light in the day. After setup, add motion zones to light the way at night.",
+        "data": {
+          "name": "Name",
+          "styled_lights": "Lights that follow day and night",
+          "never_touch": "Never touch these lights",
+          "restyle_on_turn_on": "Fix lights as they're switched on",
+          "transition": "Fade time"
+        },
+        "data_description": {
+          "styled_lights": "At good night these go dim and warm, at good morning bright and white. Lights in motion zones are included automatically.",
+          "never_touch": "For example the main bedroom. These are never dimmed, turned on or turned off, even if they're in a motion zone.",
+          "restyle_on_turn_on": "At night, any of these lights switched on is pulled down to the night look. In the day, a light that comes back on still dim and warm from last night is brightened. Scenes you set in the day are left alone.",
+          "transition": "Seconds to fade, on lights that support it."
+        }
+      },
+      "looks": {
+        "title": "Night and day looks",
+        "description": "How lights look in each mode.",
+        "data": {
+          "night_brightness": "Night brightness",
+          "night_kelvin": "Night warmth",
+          "day_brightness": "Day brightness",
+          "day_kelvin": "Day white"
+        },
+        "data_description": {
+          "night_brightness": "How bright lights are at night.",
+          "night_kelvin": "Lower is more yellow. 2200 K is candle-like. Colour bulbs get a matching amber.",
+          "day_brightness": "How bright lights go at good morning.",
+          "day_kelvin": "4000 K is neutral white, 5000+ K is daylight. Only on bulbs that can change white."
+        }
+      },
+      "schedule": {
+        "title": "When night and day start",
+        "description": "Good night and good morning by voice or button always work. Times are optional.",
+        "data": {
+          "night_at_time": "Switch to night at a set time",
+          "night_time": "Night time",
+          "morning_at_time": "Switch to day at a set time",
+          "morning_time": "Morning time",
+          "goodnight_off": "Turn these off at good night"
+        },
+        "data_description": {
+          "night_at_time": "Otherwise night starts only when you say good night (or press the button).",
+          "night_time": "Saying good night earlier switches straight away.",
+          "morning_at_time": "Otherwise day starts only when you say good morning.",
+          "goodnight_off": "Optional, for example downstairs lights or the porch."
+        }
+      },
+      "voice_tv": {
+        "title": "Voice and TV sleep timer",
+        "description": "Say good night or good morning to Assist, and turn off TVs left on after good night.",
+        "data": {
+          "voice_enabled": "Voice commands",
+          "night_phrases": "Good night phrases",
+          "morning_phrases": "Good morning phrases",
+          "tvs": "TVs to turn off",
+          "tv_minutes": "TV sleep timer",
+          "tv_on_schedule": "Also start the TV timer at the scheduled night time"
+        },
+        "data_description": {
+          "voice_enabled": "Say these to Assist (a voice satellite, phone or the chat box). They work alongside your other voice commands.",
+          "night_phrases": "Each line is one phrase. Punctuation is ignored.",
+          "tvs": "Media players (or a TV's remote or smart plug) checked when the timer runs out. Any still on are turned off.",
+          "tv_minutes": "How long after good night the TVs are turned off.",
+          "tv_on_schedule": "Off: only good night (voice or button) starts the timer."
+        }
+      }
+    },
+    "error": {
+      "same_time": "Night and morning can't be at the same time.",
+      "no_phrases": "Add at least one good night and one good morning phrase, or switch voice commands off.",
+      "phrase_clash": "The same phrase can't be used for both good night and good morning.",
+      "night_brighter": "Night brightness should be lower than day brightness."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Day & Night Lighting",
+        "menu_options": {
+          "lights": "Lights",
+          "looks": "Night and day looks",
+          "schedule": "Schedule and good night",
+          "voice_tv": "Voice and TV sleep timer"
+        }
+      },
+      "lights": {
+        "title": "Lights",
+        "description": "Choose which lights follow day and night.",
+        "data": {
+          "styled_lights": "Lights that follow day and night",
+          "never_touch": "Never touch these lights",
+          "restyle_on_turn_on": "Fix lights as they're switched on",
+          "transition": "Fade time"
+        },
+        "data_description": {
+          "styled_lights": "At good night these go dim and warm, at good morning bright and white. Lights in motion zones are included automatically.",
+          "never_touch": "For example the main bedroom. These are never dimmed, turned on or turned off, even if they're in a motion zone.",
+          "restyle_on_turn_on": "At night, any of these lights switched on is pulled down to the night look. In the day, a light that comes back on still dim and warm from last night is brightened. Scenes you set in the day are left alone.",
+          "transition": "Seconds to fade, on lights that support it."
+        }
+      },
+      "looks": {
+        "title": "Night and day looks",
+        "description": "How lights look in each mode.",
+        "data": {
+          "night_brightness": "Night brightness",
+          "night_kelvin": "Night warmth",
+          "day_brightness": "Day brightness",
+          "day_kelvin": "Day white"
+        },
+        "data_description": {
+          "night_brightness": "How bright lights are at night.",
+          "night_kelvin": "Lower is more yellow. 2200 K is candle-like. Colour bulbs get a matching amber.",
+          "day_brightness": "How bright lights go at good morning.",
+          "day_kelvin": "4000 K is neutral white, 5000+ K is daylight. Only on bulbs that can change white."
+        }
+      },
+      "schedule": {
+        "title": "When night and day start",
+        "description": "Good night and good morning by voice or button always work. Times are optional.",
+        "data": {
+          "night_at_time": "Switch to night at a set time",
+          "night_time": "Night time",
+          "morning_at_time": "Switch to day at a set time",
+          "morning_time": "Morning time",
+          "goodnight_off": "Turn these off at good night"
+        },
+        "data_description": {
+          "night_at_time": "Otherwise night starts only when you say good night (or press the button).",
+          "night_time": "Saying good night earlier switches straight away.",
+          "morning_at_time": "Otherwise day starts only when you say good morning.",
+          "goodnight_off": "Optional, for example downstairs lights or the porch."
+        }
+      },
+      "voice_tv": {
+        "title": "Voice and TV sleep timer",
+        "description": "Say good night or good morning to Assist, and turn off TVs left on after good night.",
+        "data": {
+          "voice_enabled": "Voice commands",
+          "night_phrases": "Good night phrases",
+          "morning_phrases": "Good morning phrases",
+          "tvs": "TVs to turn off",
+          "tv_minutes": "TV sleep timer",
+          "tv_on_schedule": "Also start the TV timer at the scheduled night time"
+        },
+        "data_description": {
+          "voice_enabled": "Say these to Assist (a voice satellite, phone or the chat box). They work alongside your other voice commands.",
+          "night_phrases": "Each line is one phrase. Punctuation is ignored.",
+          "tvs": "Media players (or a TV's remote or smart plug) checked when the timer runs out. Any still on are turned off.",
+          "tv_minutes": "How long after good night the TVs are turned off.",
+          "tv_on_schedule": "Off: only good night (voice or button) starts the timer."
+        }
+      }
+    },
+    "error": {
+      "same_time": "Night and morning can't be at the same time.",
+      "no_phrases": "Add at least one good night and one good morning phrase, or switch voice commands off.",
+      "phrase_clash": "The same phrase can't be used for both good night and good morning.",
+      "night_brighter": "Night brightness should be lower than day brightness."
+    }
+  },
+  "config_subentries": {
+    "zone": {
+      "entry_type": "Motion zone",
+      "initiate_flow": {
+        "user": "Add motion zone"
+      },
+      "step": {
+        "user": {
+          "title": "Motion zone",
+          "description": "At night, motion on any of these sensors turns these lights on (dim and warm). They go back off a set time after the last motion. Lights that were already on are left alone.",
+          "data": {
+            "name": "Name",
+            "motion_sensors": "Motion sensors",
+            "lights": "Lights to turn on",
+            "off_minutes": "Turn off after"
+          },
+          "data_description": {
+            "name": "For example First floor or Upstairs.",
+            "motion_sensors": "Motion, occupancy or presence sensors.",
+            "lights": "Lights on the never-touch list are skipped.",
+            "off_minutes": "Minutes after the last motion. New motion restarts the countdown."
+          }
+        },
+        "reconfigure": {
+          "title": "Motion zone",
+          "data": {
+            "name": "Name",
+            "motion_sensors": "Motion sensors",
+            "lights": "Lights to turn on",
+            "off_minutes": "Turn off after"
+          },
+          "data_description": {
+            "off_minutes": "Minutes after the last motion. New motion restarts the countdown."
+          }
+        }
+      },
+      "error": {
+        "required": "Choose at least one.",
+        "all_never_touch": "All of these lights are on the never-touch list."
+      },
+      "abort": {
+        "reconfigure_successful": "Saved."
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "mode": {
+        "name": "Mode",
+        "state": {
+          "day": "Day",
+          "night": "Night"
+        }
+      }
+    },
+    "button": {
+      "good_night": {
+        "name": "Good night"
+      },
+      "good_morning": {
+        "name": "Good morning"
+      },
+      "cancel_tv_timer": {
+        "name": "Cancel TV sleep timer"
+      },
+      "run_setup_check": {
+        "name": "Run setup check"
+      }
+    },
+    "switch": {
+      "automatic_control": {
+        "name": "Automatic control"
+      },
+      "motion_lights": {
+        "name": "Night motion lights"
+      }
+    },
+    "number": {
+      "night_brightness": {
+        "name": "Night brightness"
+      },
+      "night_warmth": {
+        "name": "Night warmth"
+      },
+      "day_brightness": {
+        "name": "Day brightness"
+      },
+      "day_white": {
+        "name": "Day white"
+      },
+      "tv_timer_minutes": {
+        "name": "TV sleep timer length"
+      }
+    },
+    "sensor": {
+      "tv_sleep_timer": {
+        "name": "TVs turn off at"
+      },
+      "setup_check": {
+        "name": "Setup check",
+        "state": {
+          "ok": "All good",
+          "warning": "Check report",
+          "problem": "Problem"
+        }
+      },
+      "lights_off_at": {
+        "name": "Lights off at"
+      }
+    },
+    "binary_sensor": {
+      "motion_lights_on": {
+        "name": "Lights on from motion"
+      }
+    }
+  }
+}
