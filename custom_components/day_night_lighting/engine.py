@@ -104,11 +104,37 @@ def should_restyle(mode: Mode, attrs: dict[str, Any], night: Look, day: Look) ->
 # ------------------------------------------------------------------ schedule
 
 
+def scheduled_time(
+    mode: Mode,
+    day: date,
+    at: time | None,
+    weekend_at: time | None = None,
+    days_off: frozenset[int] | set[int] = frozenset(),
+) -> time | None:
+    """The time a scheduled switch happens on ``day`` (None: no switch that day).
+
+    Weekend times follow the days off (``date.weekday()`` numbers, Monday 0):
+    a morning uses the weekend time when that day is a day off, and a night
+    uses it when the *next* day is one, so Friday and Saturday nights run late
+    and Saturday and Sunday mornings start late. A weekend time only applies
+    while the schedule itself is on (``at`` set).
+    """
+    if at is None:
+        return None
+    if weekend_at is None or not days_off:
+        return at
+    check = day if mode is Mode.DAY else day + timedelta(days=1)
+    return weekend_at if check.weekday() in days_off else at
+
+
 def last_scheduled_event(
     since: datetime,
     now: datetime,
     night_at: time | None,
     morning_at: time | None,
+    weekend_night_at: time | None = None,
+    weekend_morning_at: time | None = None,
+    days_off: frozenset[int] | set[int] = frozenset(),
 ) -> tuple[Mode, datetime] | None:
     """The latest scheduled switch in (since, now], if any."""
     if since >= now or (night_at is None and morning_at is None):
@@ -119,7 +145,11 @@ def last_scheduled_event(
     days = min((now.date() - start).days, 400)
     for i in range(days + 1):
         day = start + timedelta(days=i)
-        for mode, at in ((Mode.NIGHT, night_at), (Mode.DAY, morning_at)):
+        for mode, base, weekend_at in (
+            (Mode.NIGHT, night_at, weekend_night_at),
+            (Mode.DAY, morning_at, weekend_morning_at),
+        ):
+            at = scheduled_time(mode, day, base, weekend_at, days_off)
             if at is None:
                 continue
             when = datetime.combine(day, at, tzinfo=tz)

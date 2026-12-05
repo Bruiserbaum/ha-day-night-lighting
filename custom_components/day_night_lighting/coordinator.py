@@ -53,6 +53,10 @@ from .const import (
     CONF_TV_ON_SCHEDULE,
     CONF_TVS,
     CONF_VOICE,
+    CONF_WEEKEND,
+    CONF_WEEKEND_DAYS,
+    CONF_WEEKEND_MORNING_TIME,
+    CONF_WEEKEND_NIGHT_TIME,
     DEFAULT_LUX_LEVEL,
     DEFAULT_OFF_MINUTES,
     DEFAULTS,
@@ -60,6 +64,7 @@ from .const import (
     STORAGE_VERSION,
     SUBENTRY_ZONE,
     TICK_SECONDS,
+    WEEKDAYS,
 )
 from .engine import (
     ZONE_ACTIVE,
@@ -189,6 +194,21 @@ class LightingController(DataUpdateCoordinator[None]):
         morning = dt_util.parse_time(str(self.opt(CONF_MORNING_TIME))) if self.opt(CONF_MORNING_AT_TIME) else None
         return night, morning
 
+    def _days_off(self) -> frozenset[int]:
+        if not self.opt(CONF_WEEKEND):
+            return frozenset()
+        return frozenset(WEEKDAYS.index(d) for d in self.opt(CONF_WEEKEND_DAYS) or [] if d in WEEKDAYS)
+
+    def _schedule(self) -> dict[str, Any]:
+        """Arguments for last_scheduled_event: weekday times plus weekend ones."""
+        night, morning = self._times()
+        out: dict[str, Any] = {"night_at": night, "morning_at": morning}
+        if days_off := self._days_off():
+            out["days_off"] = days_off
+            out["weekend_night_at"] = dt_util.parse_time(str(self.opt(CONF_WEEKEND_NIGHT_TIME)))
+            out["weekend_morning_at"] = dt_util.parse_time(str(self.opt(CONF_WEEKEND_MORNING_TIME)))
+        return out
+
     # ------------------------------------------------------------ lifecycle
 
     async def _async_update_data(self) -> None:
@@ -215,7 +235,7 @@ class LightingController(DataUpdateCoordinator[None]):
         if self.last_check is None:
             # First run: take the mode the schedule says it should be, quietly.
             now = dt_util.now()
-            if ev := last_scheduled_event(now - timedelta(days=2), now, *self._times()):
+            if ev := last_scheduled_event(now - timedelta(days=2), now, **self._schedule()):
                 self.mode, self.mode_source, self.mode_changed = ev[0], "schedule", ev[1]
             self.last_check = now
 
@@ -472,7 +492,7 @@ class LightingController(DataUpdateCoordinator[None]):
         changed = False
         since = self.last_check or now
         self.last_check = now
-        if self.enabled and (ev := last_scheduled_event(since, now, *self._times())):
+        if self.enabled and (ev := last_scheduled_event(since, now, **self._schedule())):
             mode, when = ev
             if mode is not self.mode:
                 fresh = now - when < FRESH_EVENT
@@ -666,6 +686,17 @@ class LightingController(DataUpdateCoordinator[None]):
         if night_at or morning_at:
             ok(f"Night at {night_at:%H:%M}" if night_at else "Night only by voice/button")
             ok(f"Morning at {morning_at:%H:%M}" if morning_at else "Morning only by voice/button")
+            sched = self._schedule()
+            if days_off := sched.get("days_off"):
+                names = ", ".join(WEEKDAYS[d].title() for d in sorted(days_off))
+                parts = []
+                if night_at:
+                    parts.append(f"night at {sched['weekend_night_at']:%H:%M} the evening before")
+                if morning_at:
+                    parts.append(f"morning at {sched['weekend_morning_at']:%H:%M}")
+                ok(f"Days off ({names}): {' and '.join(parts)}")
+            else:
+                lines.append("➖ Same times every day (no weekend times)")
         else:
             lines.append("➖ No times set; switches only by voice or button")
 

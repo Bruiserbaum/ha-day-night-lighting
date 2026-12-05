@@ -42,12 +42,19 @@
           "night_time": "Night time",
           "morning_at_time": "Switch to day at a set time",
           "morning_time": "Morning time",
+          "weekend_times": "Different times on days off",
+          "weekend_days": "Days off",
+          "weekend_night_time": "Night time before a day off",
+          "weekend_morning_time": "Morning time on a day off",
           "goodnight_off": "Turn these off at good night"
         },
         "data_description": {
           "night_at_time": "Otherwise night starts only when you say good night (or press the button).",
           "night_time": "Saying good night earlier switches straight away.",
           "morning_at_time": "Otherwise day starts only when you say good morning.",
+          "weekend_times": "For example sleeping in at the weekend. Only used for the times switched on above.",
+          "weekend_days": "Mornings on these days use the day-off time, and so do the nights before them (Friday and Saturday nights for a Saturday-Sunday weekend).",
+          "weekend_night_time": "Must be before midnight, like the weekday night time.",
           "goodnight_off": "Optional, for example downstairs lights or the porch."
         }
       },
@@ -73,6 +80,7 @@
     },
     "error": {
       "same_time": "Night and morning can't be at the same time.",
+      "no_days_off": "Choose at least one day off, or switch off different times on days off.",
       "no_phrases": "Add at least one good night and one good morning phrase, or switch voice commands off.",
       "phrase_clash": "The same phrase can't be used for both good night and good morning.",
       "night_brighter": "Night brightness should be lower than day brightness."
@@ -129,12 +137,19 @@
           "night_time": "Night time",
           "morning_at_time": "Switch to day at a set time",
           "morning_time": "Morning time",
+          "weekend_times": "Different times on days off",
+          "weekend_days": "Days off",
+          "weekend_night_time": "Night time before a day off",
+          "weekend_morning_time": "Morning time on a day off",
           "goodnight_off": "Turn these off at good night"
         },
         "data_description": {
           "night_at_time": "Otherwise night starts only when you say good night (or press the button).",
           "night_time": "Saying good night earlier switches straight away.",
           "morning_at_time": "Otherwise day starts only when you say good morning.",
+          "weekend_times": "For example sleeping in at the weekend. Only used for the times switched on above.",
+          "weekend_days": "Mornings on these days use the day-off time, and so do the nights before them (Friday and Saturday nights for a Saturday-Sunday weekend).",
+          "weekend_night_time": "Must be before midnight, like the weekday night time.",
           "goodnight_off": "Optional, for example downstairs lights or the porch."
         }
       },
@@ -160,6 +175,7 @@
     },
     "error": {
       "same_time": "Night and morning can't be at the same time.",
+      "no_days_off": "Choose at least one day off, or switch off different times on days off.",
       "no_phrases": "Add at least one good night and one good morning phrase, or switch voice commands off.",
       "phrase_clash": "The same phrase can't be used for both good night and good morning.",
       "night_brighter": "Night brightness should be lower than day brightness."
@@ -294,6 +310,17 @@
     }
   },
   "selector": {
+    "weekday": {
+      "options": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
+      }
+    },
     "zone_active": {
       "options": {
         "night": "Night only",

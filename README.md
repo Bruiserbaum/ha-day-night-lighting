@@ -32,7 +32,7 @@ Setup asks four short pages. Everything can be changed later under **Configure**
 |---|---|
 | **Lights** | Lights that follow day and night; lights to **never touch** (main bedroom); whether to fix lights as they're switched on; fade time |
 | **Night and day looks** | Night brightness (default 20 %) and warmth (2200 K); day brightness (100 %) and white (4000 K) |
-| **Schedule and good night** | Optional night and morning times; lights to turn **off** at good night (porch, downstairs…) |
+| **Schedule and good night** | Optional night and morning times; optional **different times on days off** (weekends: a later night and a later morning); lights to turn **off** at good night (porch, downstairs…) |
 | **Voice and TV sleep timer** | Voice on/off and the phrases; which TVs; timer length (60 min); whether a scheduled night also starts the timer |
 
 Then add **motion zones** (**Add motion zone** on the integration page). Each zone has motion sensors, the lights they turn on, **when** motion turns them on, and how long until they switch off (default 45 min). For example:
@@ -66,6 +66,8 @@ Then add **motion zones** (**Add motion zone** on the integration page). Each zo
 1. Mode switches to Day and the TV timer is cancelled.
 2. Every followed light that's on goes to the day look (bright, white).
 3. Lights turned on by night-only motion zones just stay on; nothing turns them off.
+
+**Weekends (days off).** Turn on *Different times on days off* under **Configure → Schedule and good night**, pick the days off (Saturday and Sunday by default) and set a night time and a morning time for them. Mornings on a day off use the day-off morning time, and so does the night *before* a day off: with a Saturday–Sunday weekend, Friday and Saturday nights switch late, Saturday and Sunday mornings switch late, and Sunday night is back to the weekday time because Monday is a workday. Voice and the buttons work as always, so saying "good night" early still switches straight away.
 
 **During the day** motion only works in zones set to *Day only* or *Day and night* (bedrooms, say). Those lights come on at the day look and switch off after their countdown. A light that comes back on still dim and warm from last night is brightened. A light switched on at any other brightness, for example by a scene, is left alone.
 

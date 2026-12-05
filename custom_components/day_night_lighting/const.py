@@ -25,6 +25,11 @@ CONF_NIGHT_AT_TIME = "night_at_time"
 CONF_NIGHT_TIME = "night_time"
 CONF_MORNING_AT_TIME = "morning_at_time"
 CONF_MORNING_TIME = "morning_time"
+CONF_WEEKEND = "weekend_times"
+CONF_WEEKEND_DAYS = "weekend_days"
+CONF_WEEKEND_NIGHT_TIME = "weekend_night_time"
+CONF_WEEKEND_MORNING_TIME = "weekend_morning_time"
+WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
 # Voice
 CONF_VOICE = "voice_enabled"
@@ -60,6 +65,10 @@ DEFAULTS: dict[str, Any] = {
     CONF_NIGHT_TIME: "22:30:00",
     CONF_MORNING_AT_TIME: False,
     CONF_MORNING_TIME: "06:30:00",
+    CONF_WEEKEND: False,
+    CONF_WEEKEND_DAYS: ["sat", "sun"],
+    CONF_WEEKEND_NIGHT_TIME: "23:30:00",
+    CONF_WEEKEND_MORNING_TIME: "08:30:00",
     CONF_VOICE: True,
     CONF_NIGHT_PHRASES: ["good night", "goodnight", "night night"],
     CONF_MORNING_PHRASES: ["good morning"],

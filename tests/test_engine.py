@@ -110,3 +110,27 @@ def test_light_level_and_bright_enough() -> None:
     assert not bright_enough(zone, 99)
     assert not bright_enough(zone, None)
     assert not bright_enough(MotionZone("z", "Z", ["s"], ["l"], 45, lux_level=100), 500)
+
+
+def test_weekend_schedule():
+    night, morning = time(22, 30), time(6, 30)
+    wk = dict(weekend_night_at=time(23, 30), weekend_morning_at=time(8, 30), days_off=frozenset({5, 6}))  # Sat, Sun
+    fri = datetime(2026, 11, 27, 22, 0, tzinfo=TZ)  # a Friday
+    # Friday night is the night before a day off: the 22:30 switch doesn't happen
+    assert last_scheduled_event(fri, fri.replace(hour=23), night, morning, **wk) is None
+    assert last_scheduled_event(fri, fri.replace(hour=23, minute=31), night, morning, **wk)[0] is Mode.NIGHT
+    # Saturday morning: not at 06:30, at 08:30
+    sat = datetime(2026, 11, 28, 6, 0, tzinfo=TZ)
+    assert last_scheduled_event(sat, sat.replace(hour=7), night, morning, **wk) is None
+    assert last_scheduled_event(sat, sat.replace(hour=8, minute=31), night, morning, **wk) == (
+        Mode.DAY, datetime(2026, 11, 28, 8, 30, tzinfo=TZ))
+    # Sunday night: Monday is a workday, so 22:30
+    sun = datetime(2026, 11, 29, 22, 0, tzinfo=TZ)
+    assert last_scheduled_event(sun, sun.replace(minute=31), night, morning, **wk)[0] is Mode.NIGHT
+    # Monday morning back to 06:30
+    mon = datetime(2026, 11, 30, 6, 0, tzinfo=TZ)
+    assert last_scheduled_event(mon, mon.replace(minute=31), night, morning, **wk)[0] is Mode.DAY
+    # Weekend times don't switch on a schedule that's off
+    assert last_scheduled_event(sat, sat.replace(hour=9), night, None, **wk) is None
+    # Without days off, weekend times are ignored
+    assert last_scheduled_event(sat, sat.replace(hour=7), night, morning, time(23, 30), time(8, 30))[0] is Mode.DAY

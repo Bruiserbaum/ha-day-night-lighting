@@ -47,11 +47,16 @@ from .const import (
     CONF_TV_ON_SCHEDULE,
     CONF_TVS,
     CONF_VOICE,
+    CONF_WEEKEND,
+    CONF_WEEKEND_DAYS,
+    CONF_WEEKEND_MORNING_TIME,
+    CONF_WEEKEND_NIGHT_TIME,
     DEFAULT_LUX_LEVEL,
     DEFAULT_OFF_MINUTES,
     DEFAULTS,
     DOMAIN,
     SUBENTRY_ZONE,
+    WEEKDAYS,
 )
 from .coordinator import clean_phrases
 
@@ -97,6 +102,12 @@ SCHEDULE_SCHEMA = vol.Schema(
         vol.Required(CONF_NIGHT_TIME): _TIME,
         vol.Required(CONF_MORNING_AT_TIME): _BOOL,
         vol.Required(CONF_MORNING_TIME): _TIME,
+        vol.Required(CONF_WEEKEND, default=DEFAULTS[CONF_WEEKEND]): _BOOL,
+        vol.Optional(CONF_WEEKEND_DAYS): sel.SelectSelector(
+            sel.SelectSelectorConfig(options=WEEKDAYS, multiple=True, translation_key="weekday")
+        ),
+        vol.Required(CONF_WEEKEND_NIGHT_TIME, default=DEFAULTS[CONF_WEEKEND_NIGHT_TIME]): _TIME,
+        vol.Required(CONF_WEEKEND_MORNING_TIME, default=DEFAULTS[CONF_WEEKEND_MORNING_TIME]): _TIME,
         vol.Optional(CONF_GOODNIGHT_OFF): _LIGHTS,
     }
 )
@@ -117,7 +128,7 @@ VOICE_TV_SCHEMA = vol.Schema(
 # Multi-selects that should be stored as [] when cleared in the form.
 LIST_KEYS = {
     "lights": (CONF_STYLED, CONF_NEVER),
-    "schedule": (CONF_GOODNIGHT_OFF,),
+    "schedule": (CONF_GOODNIGHT_OFF, CONF_WEEKEND_DAYS),
     "voice_tv": (CONF_NIGHT_PHRASES, CONF_MORNING_PHRASES, CONF_TVS),
 }
 SCHEMAS = {"lights": LIGHTS_SCHEMA, "looks": LOOKS_SCHEMA, "schedule": SCHEDULE_SCHEMA, "voice_tv": VOICE_TV_SCHEMA}
@@ -140,6 +151,15 @@ def _validate(step: str, data: dict[str, Any]) -> dict[str, str]:
     if step == "schedule":
         if data[CONF_NIGHT_AT_TIME] and data[CONF_MORNING_AT_TIME] and data[CONF_NIGHT_TIME] == data[CONF_MORNING_TIME]:
             return {"base": "same_time"}
+        if data[CONF_WEEKEND]:
+            if not data[CONF_WEEKEND_DAYS]:
+                return {"base": "no_days_off"}
+            if (
+                data[CONF_NIGHT_AT_TIME]
+                and data[CONF_MORNING_AT_TIME]
+                and data[CONF_WEEKEND_NIGHT_TIME] == data[CONF_WEEKEND_MORNING_TIME]
+            ):
+                return {"base": "same_time"}
     if step == "voice_tv":
         if set(data[CONF_NIGHT_PHRASES]) & set(data[CONF_MORNING_PHRASES]):
             return {"base": "phrase_clash"}

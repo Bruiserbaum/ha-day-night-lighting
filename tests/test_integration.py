@@ -301,6 +301,47 @@ async def test_options_and_missing_entities(hass: HomeAssistant, freezer) -> Non
     await hass.async_block_till_done()
     assert entry.options["goodnight_off"] == []
     assert entry.options["night_kelvin"] == 2200
+    assert entry.options["weekend_times"] is False
+
+    # Days off: needs at least one day, and different night/morning times
+    sched = {"night_at_time": True, "night_time": "22:00:00", "morning_at_time": True, "morning_time": "06:00:00",
+             "weekend_times": True, "weekend_days": [], "weekend_night_time": "23:30:00",
+             "weekend_morning_time": "08:30:00"}
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "schedule"})
+    result = await hass.config_entries.options.async_configure(result["flow_id"], sched)
+    assert result["errors"] == {"base": "no_days_off"}
+    sched.update(weekend_days=["sat", "sun"], weekend_morning_time="23:30:00")
+    result = await hass.config_entries.options.async_configure(result["flow_id"], sched)
+    assert result["errors"] == {"base": "same_time"}
+    sched["weekend_morning_time"] = "08:30:00"
+    result = await hass.config_entries.options.async_configure(result["flow_id"], sched)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options["weekend_days"] == ["sat", "sun"]
+    _, lines = entry.runtime_data.setup_report()
+    assert any("Days off (Sat, Sun): night at 23:30 the evening before and morning at 08:30" in x for x in lines)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_weekend_sleep_in(hass: HomeAssistant, freezer) -> None:
+    freezer.move_to("2026-11-28 06:00:00-08:00")  # Saturday, before the weekday morning time
+    async_mock_service(hass, "light", "turn_on")
+    async_mock_service(hass, "light", "turn_off")
+    _house(hass)
+    entry = await _setup(hass, schedule=True)
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "weekend_times": True, "weekend_days": ["sat", "sun"],
+                        "weekend_night_time": "23:30:00", "weekend_morning_time": "08:30:00"})
+    await hass.async_block_till_done()
+    c = entry.runtime_data
+    await c.async_good_night("test")
+    freezer.move_to("2026-11-28 06:31:00-08:00")
+    await c.async_tick()
+    assert c.mode.value == "night"  # no 06:30 switch on a Saturday
+    freezer.move_to("2026-11-28 08:31:00-08:00")
+    await c.async_tick()
+    assert c.mode.value == "day" and c.mode_source == "schedule"
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
