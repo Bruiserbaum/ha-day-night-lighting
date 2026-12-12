@@ -1,11 +1,17 @@
-"""Switches: automatic control and night motion lights (restored across restarts)."""
+"""Switches: automatic control and motion lights (restored across restarts).
+
+Both are configuration switches, so "turn off everything in the living room"
+style area commands leave them alone, and turning one off is only a pause:
+it comes back on at the next scheduled morning or night (see
+LightingController.async_tick).
+"""
 
 from __future__ import annotations
 
 from typing import Any
 
 from homeassistant.components.switch import SwitchEntity
-from homeassistant.const import STATE_OFF
+from homeassistant.const import STATE_OFF, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
@@ -23,6 +29,8 @@ async def async_setup_entry(
 
 
 class FlagSwitch(LightingEntity, SwitchEntity, RestoreEntity):
+    _attr_entity_category = EntityCategory.CONFIG
+
     def __init__(self, controller: LightingController, key: str, attr: str) -> None:
         super().__init__(controller, key)
         self._flag = attr
@@ -37,9 +45,7 @@ class FlagSwitch(LightingEntity, SwitchEntity, RestoreEntity):
         return bool(getattr(self.coordinator, self._flag))
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        setattr(self.coordinator, self._flag, True)
-        self.coordinator.async_update_listeners()
+        await self.coordinator.async_set_flag(self._flag, True, self._context)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        setattr(self.coordinator, self._flag, False)
-        self.coordinator.async_update_listeners()
+        await self.coordinator.async_set_flag(self._flag, False, self._context)

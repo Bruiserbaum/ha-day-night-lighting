@@ -88,6 +88,8 @@ This uses Home Assistant's own Assist (the **Conversation** integration, which i
 
 Using a different voice assistant (Alexa, Google)? Expose the **Good night** and **Good morning** buttons (or a script that presses them) to it.
 
+Keep the **Automatic control** and **Motion lights** switches *out* of Google Home and Alexa. They are configuration switches, so area commands ("turn off the living room") skip them, but if a voice assistant lists them as devices, "turn off everything" or a bedtime routine can still switch them off. If that happens anyway, they come back on at the next scheduled morning or night, and the activity log says who turned them off.
+
 ## Entities
 
 On the main device:
@@ -98,8 +100,8 @@ On the main device:
 | `button.<name>_good_night` / `_good_morning` | The same as saying it |
 | `button.<name>_cancel_tv_sleep_timer` | Stops the TV timer |
 | `sensor.<name>_tvs_turn_off_at` | When the TV timer runs out |
-| `switch.<name>_automatic_control` | Off pauses the schedule, motion lights and restyling. Voice and buttons still work |
-| `switch.<name>_motion_lights` | Off stops motion lights only |
+| `switch.<name>_automatic_control` | Off pauses the schedule, motion lights and restyling until the next scheduled morning or night, when it comes back on by itself (so does saying good morning / good night). Voice and buttons still work |
+| `switch.<name>_motion_lights` | Off stops motion lights only, until the next scheduled morning or night |
 | `number.<name>_night_brightness`, `_night_warmth`, `_day_brightness`, `_day_white`, `_tv_sleep_timer_length` | Change these live |
 | `sensor.<name>_setup_check` + **Run setup check** button | See below |
 

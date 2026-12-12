@@ -87,6 +87,7 @@ TRANSITION_FEATURE = 32  # LightEntityFeature.TRANSITION
 TV_OFF_STATES = {"off", "standby", "unavailable", "unknown"}
 FRESH_EVENT = timedelta(minutes=10)  # older schedule events are catch-up only
 OWN_ECHO_SECONDS = 10
+FLAG_NAMES = {"enabled": "Automatic control", "motion_enabled": "Motion lights"}  # pause switches
 
 
 def clean_phrases(phrases: Iterable[Any] | None) -> list[str]:
@@ -229,6 +230,8 @@ class LightingController(DataUpdateCoordinator[None]):
         self.mode_source = data.get("mode_source")
         self.mode_changed = parse_dt(data.get("mode_changed"))
         self.motion = MotionLights.from_export(data.get("motion"))
+        if isinstance(saved := data.get("activity"), list):
+            self.activity.extend(str(x) for x in saved[: self.activity.maxlen])
         self.motion.forget_zones({z.zone_id for z in self.zones()})
         self.tv_deadline = parse_dt(data.get("tv_deadline"))
         self.last_check = parse_dt(data.get("last_check"))
@@ -250,6 +253,7 @@ class LightingController(DataUpdateCoordinator[None]):
             "motion": self.motion.export(),
             "tv_deadline": self.tv_deadline.isoformat() if self.tv_deadline else None,
             "last_check": self.last_check.isoformat() if self.last_check else None,
+            "activity": list(self.activity),
         }
 
     async def async_start(self) -> None:
@@ -318,10 +322,50 @@ class LightingController(DataUpdateCoordinator[None]):
     # ---------------------------------------------------------- mode changes
 
     async def async_good_night(self, source: str = "button") -> None:
+        self._resume(f"good night ({source})")
         await self.async_set_mode(Mode.NIGHT, source, tv_timer=True, extras=True)
 
     async def async_good_morning(self, source: str = "button") -> None:
+        self._resume(f"good morning ({source})")
         await self.async_set_mode(Mode.DAY, source, tv_timer=False, extras=True)
+
+    # ------------------------------------------------------------ pausing
+
+    @property
+    def paused(self) -> bool:
+        return not (self.enabled and self.motion_enabled)
+
+    async def async_set_flag(self, flag: str, value: bool, context: Context | None = None) -> None:
+        """A switch was flipped: note who did it (Google Home, a person, an automation)."""
+        if bool(getattr(self, flag)) is not value:
+            setattr(self, flag, value)
+            who = await self._who(context)
+            what = "on" if value else "off until the next scheduled morning or night"
+            self._log(f"{FLAG_NAMES[flag]} {what}{f' by {who}' if who else ''}")
+            if not value:
+                _LOGGER.info("%s turned off%s", FLAG_NAMES[flag], f" by {who}" if who else "")
+            self._save()
+        self.async_update_listeners()
+
+    async def _who(self, context: Context | None) -> str | None:
+        if context is None:
+            return None
+        if context.user_id and (user := await self.hass.auth.async_get_user(context.user_id)):
+            return user.name or "a user"
+        if context.parent_id:
+            return "an automation or script"
+        return None
+
+    def _resume(self, why: str) -> bool:
+        """Undo a pause (both switches back on)."""
+        if not self.paused:
+            return False
+        off = [name for flag, name in FLAG_NAMES.items() if not getattr(self, flag)]
+        self.enabled = self.motion_enabled = True
+        self._log(f"{' and '.join(off)} back on: {why}")
+        self._save()
+        self.async_update_listeners()
+        return True
 
     async def async_set_mode(self, mode: Mode, source: str, *, tv_timer: bool, extras: bool) -> None:
         now = dt_util.now()
@@ -492,7 +536,10 @@ class LightingController(DataUpdateCoordinator[None]):
         changed = False
         since = self.last_check or now
         self.last_check = now
-        if self.enabled and (ev := last_scheduled_event(since, now, **self._schedule())):
+        ev = last_scheduled_event(since, now, **self._schedule())
+        if ev and self._resume(f"scheduled {'night' if ev[0] is Mode.NIGHT else 'morning'}"):
+            changed = True
+        if self.enabled and ev:
             mode, when = ev
             if mode is not self.mode:
                 fresh = now - when < FRESH_EVENT
@@ -607,8 +654,11 @@ class LightingController(DataUpdateCoordinator[None]):
         when = f" since {dt_util.as_local(self.mode_changed):%a %H:%M}" if self.mode_changed else ""
         lines.append(f"**Mode:** {'🌙 Night' if self.mode is Mode.NIGHT else '☀️ Day'}{when}"
                      f"{f' ({self.mode_source})' if self.mode_source else ''}")
+        back = " (back on at the next scheduled morning or night)" if any(self._times()) else ""
         if not self.enabled:
-            warning("Automatic control is switched off")
+            warning(f"Automatic control is switched off{back}")
+        if not self.motion_enabled:
+            warning(f"Motion lights are switched off{back}")
 
         lines.append("**Lights that follow day/night**")
         styled = self.styled_lights

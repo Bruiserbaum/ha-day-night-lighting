@@ -10,6 +10,7 @@ from pytest_homeassistant_custom_component.common import async_mock_service
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import area_registry as ar, entity_registry as er
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
@@ -222,22 +223,46 @@ async def test_schedule_and_switches(hass: HomeAssistant, freezer) -> None:
     assert c.mode.value == "night" and c.mode_source == "schedule"
     assert c.tv_deadline is None  # timer only on good night unless enabled
 
-    # Automatic control off: the morning schedule is ignored
-    await hass.services.async_call("switch", "turn_off", {"entity_id": "switch.house_lights_automatic_control"}, blocking=True)
+    # Config switches: an area-wide "turn off" (e.g. from Google Home) leaves them alone
+    area = ar.async_get(hass).async_create("Living room")
+    ent_reg = er.async_get(hass)
+    for key in ("automatic_control", "motion_lights"):
+        ent_reg.async_update_entity(f"switch.house_lights_{key}", area_id=area.id)
+    await hass.services.async_call("switch", "turn_off", {"area_id": area.id}, blocking=True)
+    assert c.enabled and c.motion_enabled
+
+    # Turned off by name: a pause, noted with who did it ...
+    user = await hass.auth.async_create_user("Home Assistant Link")
+    await hass.services.async_call("switch", "turn_off", {"entity_id": "switch.house_lights_automatic_control"},
+                                   blocking=True, context=Context(user_id=user.id))
+    await hass.services.async_call("switch", "turn_off", {"entity_id": "switch.house_lights_motion_lights"},
+                                   blocking=True, context=Context(user_id=user.id))
+    assert not c.enabled and not c.motion_enabled
+    assert "Automatic control off until the next scheduled morning or night by Home Assistant Link" in c.activity[1]
+    freezer.move_to("2026-11-23 23:30:00-08:00")
+    await c.async_tick()
+    assert c.paused
+    # ... until the next scheduled switch, which brings both back on and runs as usual
     freezer.move_to("2026-11-24 06:31:00-08:00")
     await c.async_tick()
-    assert c.mode.value == "night"
-    await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.house_lights_automatic_control"}, blocking=True)
+    assert c.enabled and c.motion_enabled and c.mode.value == "day"
+    assert hass.states.get("switch.house_lights_automatic_control").state == "on"
+    assert any("back on: scheduled morning" in x for x in c.activity)
 
-    # Restart-safe: state survives a reload and missed events are caught up
+    # Good morning / good night also end a pause
+    await hass.services.async_call("switch", "turn_off", {"entity_id": "switch.house_lights_motion_lights"}, blocking=True)
+    await c.async_good_morning("voice")
+    assert c.motion_enabled
+
+    # Restart-safe: state and the activity log survive a reload, missed events are caught up
+    activity = list(c.activity)
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     c = entry.runtime_data
-    assert c.mode.value == "night"
-    # (the 06:30 switch was skipped while paused; the next one is caught up after downtime)
-    freezer.move_to("2026-11-25 07:00:00-08:00")
+    assert c.mode.value == "day" and list(c.activity) == activity
+    freezer.move_to("2026-11-24 23:00:00-08:00")
     await c.async_tick()
-    assert c.mode.value == "day"
+    assert c.mode.value == "night"
 
     # Numbers change the look live
     await hass.services.async_call("number", "set_value",
